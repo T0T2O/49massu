@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>49マス計算・アルティメット【4年生】</title>
+    <style>
+        :root {
+            --primary: #4a90e2;
+            --accent: #ff4d4d;
+            --success: #48bb78;
+            --bg: #edf2f7;
+            --dark-bg: #0d0d11;
+            --font-school: "UD Digi Kyokasho NK-R", "UD デジタル教科書体 R", "BIZ UDMincho", "Hiragino Maru Gothic ProN", sans-serif;
+        }
+        body {
+            font-family: var(--font-school);
+            background: var(--bg);
+            margin: 0;
+            padding: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            user-select: none;
+            -webkit-user-select: none;
+            box-sizing: border-box;
+            transition: background-color 0.4s ease;
+        }
+        #app {
+            background: white;
+            padding: 1.25rem;
+            border-radius: 24px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.12);
+            width: 100%;
+            max-width: 620px;
+            text-align: center;
+            box-sizing: border-box;
+            transition: all 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+        .title-banner {
+            background: #ecc94b;
+            color: #744210;
+            font-weight: bold;
+            padding: 8px 24px;
+            border-radius: 20px;
+            display: inline-block;
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+            box-shadow: 0 4px #b7791f;
+        }
+        .info-panel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-weight: bold;
+            color: #4a5568;
+            font-size: 1.1rem;
+        }
+        .timer-container {
+            background: #e2e8f0;
+            height: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            overflow: hidden;
+        }
+        .timer-bar {
+            background: var(--accent);
+            height: 100%;
+            width: 100%;
+            transition: width 1s linear;
+        }
+        
+        /* 49マス計算テーブル */
+        .matrix-container {
+            overflow-x: auto;
+            margin-bottom: 15px;
+            background: #f7fafc;
+            padding: 8px;
+            border-radius: 12px;
+            border: 2px solid #cbd5e0;
+        }
+        .matrix-table {
+            border-collapse: collapse;
+            margin: 0 auto;
+        }
+        .matrix-table th, .matrix-table td {
+            border: 2px solid #cbd5e0;
+            width: 55px;
+            height: 48px;
+            text-align: center;
+            font-size: 1.1rem;
+            font-weight: bold;
+            position: relative;
+            padding: 0;
+        }
+        .matrix-table th {
+            background: #edf2f7;
+            color: #2d3748;
+        }
+        .matrix-table th.op-cell {
+            background: #e2e8f0;
+            color: var(--accent);
+            font-size: 1.5rem;
+        }
+        .matrix-table td input {
+            width: 100%;
+            height: 100%;
+            border: none;
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            font-family: var(--font-school);
+            background: transparent;
+            outline: none;
+            box-sizing: border-box;
+            -moz-appearance: textfield;
+        }
+        .matrix-table td input::-webkit-outer-spin-button,
+        .matrix-table td input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        .matrix-table td input:focus {
+            background: #feebc8;
+        }
+        .matrix-table td.correct-cell { background: #c6f6d5 !important; }
+        .matrix-table td.incorrect-cell { background: #fed7d7 !important; }
+
+        .btn-action {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            font-size: 1.25rem;
+            font-weight: bold;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 4px #357abd;
+            font-family: var(--font-school);
+            width: 100%;
+            margin-top: 10px;
+            transition: all 0.1s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .btn-action:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px #357abd;
+        }
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            width: 100%;
+            margin-top: 15px;
+        }
+        .btn-choice {
+            flex: 1;
+            padding: 16px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            border-radius: 16px;
+            border: none;
+            cursor: pointer;
+            font-family: var(--font-school);
+            transition: all 0.1s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .btn-choice:active { transform: translateY(2px); }
+        .btn-yes { background: var(--success); color: white; box-shadow: 0 4px #2f855a; }
+        .btn-yes:active { box-shadow: 0 2px #2f855a; }
+        .btn-no { background: #a0aec0; color: white; box-shadow: 0 4px #4a5568; }
+        .btn-no:active { box-shadow: 0 2px #4a5568; }
+
+        /* 最終問題UI */
+        .last-quest-box {
+            background: #fffaf0;
+            border: 3px solid #dd6b20;
+            padding: 20px;
+            border-radius: 16px;
+            margin: 15px 0;
+            text-align: left;
+        }
+        .last-quest-title {
+            color: #dd6b20;
+            font-size: 1.3rem;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        .last-quest-text {
+            font-size: 1.25rem;
+            font-weight: bold;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+        .input-large {
+            width: 100%;
+            padding: 14px;
+            font-size: 1.8rem;
+            font-weight: bold;
+            text-align: center;
+            border: 3px solid #cbd5e0;
+            border-radius: 12px;
+            box-sizing: border-box;
+            margin-bottom: 15px;
+            font-family: var(--font-school);
+        }
+
+        /* 通常リザルト一覧 */
+        .wrong-list {
+            text-align: left;
+            background: #fff5f5;
+            padding: 15px;
+            border-radius: 12px;
+            margin-top: 15px;
+            border: 1px solid #fed7d7;
+            max-height: 220px;
+            overflow-y: auto;
+        }
+        .wrong-item {
+            color: #c53030;
+            font-weight: bold;
+            margin-bottom: 8px;
+            font-size: 1rem;
+            border-bottom: 1px dashed #fed7d7;
+            padding-bottom: 4px;
+        }
+
+        /* 🔴 黒画面反転・超ご褒美エンディング演出 (YouTubeリスペクト) */
+        body.ultimate-mode {
+            background-color: var(--dark-bg) !important;
+        }
+        #app.ultimate-card {
+            background: #000000 !important;
+            border: 3px solid #ff4d4d;
+            box-shadow: 0 0 60px rgba(255, 77, 77, 0.7);
+            color: #ffffff;
+            animation: glitchIntro 0.4s ease;
+        }
+        @keyframes glitchIntro {
+            0% { transform: scale(0.9) rotate(-1deg); filter: invert(1); }
+            50% { transform: scale(1.02) rotate(1deg); filter: invert(0); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+        .glitch-alert {
+            font-size: 1.5rem;
+            font-weight: 900;
+            color: #ff4d4d;
+            text-shadow: 0 0 10px #ff0000;
+            margin-bottom: 20px;
+            letter-spacing: 1px;
+        }
+        .kiwami-rainbow {
+            font-size: 2.6rem !important;
+            font-weight: 900;
+            background: linear-gradient(to right, #ff0000, #ff7f00, #ffff00, #00ff00, #0000ff, #4b0082, #8b00ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-size: 400% auto;
+            animation: rainbowFlow 1.2s linear infinite, shake 0.06s infinite alternate;
+            margin: 25px 0;
+        }
+        @keyframes rainbowFlow { 0% { background-position: 0% 50%; } 100% { background-position: 100% 50%; } }
+        @keyframes shake { 0% { transform: translate(1px, 1px); } 100% { transform: translate(-1px, -1px); } }
+
+        .confetti {
+            position: fixed;
+            width: 12px;
+            height: 12px;
+            z-index: 999;
+            top: -15px;
+            pointer-events: none;
+        }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <div id="start-view">
+        <div class="title-banner">⚔️ 49マス計算 アルティメット ⚔️</div>
+        <p style="color:#4a5568; font-weight:bold; font-size:1.1rem; line-height:1.6; margin: 20px 0; padding:0 10px;">
+            たて7マス × よこ7マスの計算グリッドを支配せよ！<br>
+            制限時間は【5分間】。全集中でミスをなくそう！
+        </p>
+        <div style="display:grid; gap:14px; padding:0 10px; margin-bottom:15px;">
+            <button class="btn-action" style="background:#48bb78; box-shadow:0 4px #2f855a;" onclick="startGame('+')">足し算モード (3桁＋3桁)</button>
+            <button class="btn-action" style="background:#e53e3e; box-shadow:0 4px #9b2c2c;" onclick="startGame('-')">引き算モード (3桁－3桁)</button>
+            <button class="btn-action" style="background:#ed8936; box-shadow:0 4px #c05621;" onclick="startGame('×')">掛け算モード (1桁×1桁)</button>
+        </div>
+    </div>
+
+    <div id="game-view" class="hidden">
+        <div class="info-panel">
+            <div>モード: <span id="current-mode-label" style="color:var(--primary);"></span></div>
+            <div>のこり時間: <span id="time-string" style="color:var(--accent);">05:00</span></div>
+        </div>
+        <div class="timer-container"><div id="timer-bar" class="timer-bar"></div></div>
+        
+        <div class="matrix-container">
+            <table class="matrix-table" id="matrix-table"></table>
+        </div>
+        
+        <button class="btn-action" id="submit-btn" onclick="checkAnswers()">こたえあわせをする！</button>
+    </div>
+
+    <div id="branch-view" class="hidden">
+        <h2 style="color:var(--success); font-size:1.6rem; margin-bottom:15px;">🎉 49マス 完全大正解！！ 🎉</h2>
+        <div style="background:#edf2f7; padding:20px; border-radius:16px; font-weight:bold; font-size:1.15rem; line-height:1.6; margin-bottom:25px; color:#2d3748;">
+            おめでとう！すべての計算を正確にクリアしました！<br>
+            …しかし、システムから挑戦状が届いています。
+        </div>
+        <h3 style="color:#e53e3e; font-size:1.35rem; margin-bottom:20px; letter-spacing:1px;">サイゴノモンダイヘススミマスカ？</h3>
+        <div class="btn-group">
+            <button class="btn-choice btn-yes" onclick="goToLastQuest()">はい (最終試練へ)</button>
+            <button class="btn-choice btn-no" onclick="skipLastQuest()">いいえ (ここで終わる)</button>
+        </div>
+    </div>
+
+    <div id="last-quest-view" class="hidden">
+        <div class="last-quest-box">
+            <div class="last-quest-title">💥 サイゴノモンダイ (THE FINAL TEST)</div>
+            <div class="last-quest-text" id="last-quest-text-field"></div>
+            <input type="number" id="last-quest-input" class="input-large" placeholder="こたえをここに入力">
+            
+            <div class="btn-group">
+                <button class="btn-choice btn-yes" style="background:var(--primary); box-shadow:0 4px #357abd;" onclick="confirmLastAnswer()">これで回答</button>
+                <button class="btn-choice btn-no" onclick="backToReview()">見直す</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="result-view" class="hidden">
+        <h2 id="result-title" style="font-size:1.6rem; color:var(--primary);">📋 けっかはっぴょう</h2>
+        <div style="font-size:1.3rem; font-weight:bold; margin: 15px 0;" id="result-score-text"></div>
+        <div style="font-size:1.1rem; font-weight:bold; color:#4a5568;" id="result-time-text"></div>
+        
+        <div id="wrong-answers-box" class="wrong-list hidden">
+            <div style="font-weight:bold; color:#9b2c2c; margin-bottom:10px; font-size:1.05rem;">❌ まちがえた計算（次がんばろう！）:</div>
+            <div id="wrong-list-content"></div>
+        </div>
+        
+        <button class="btn-action" onclick="location.reload()" style="margin-top:25px;">タイトルへもどる 🔄</button>
+    </div>
+
+    <div id="ultimate-reward-view" class="hidden">
+        <div class="glitch-alert">⚠ SYSTEM OVERRIDE: PERFECT CLEAR REWARD ⚠</div>
+        <div style="font-size: 1.1rem; color: #a0aec0; letter-spacing: 3px; font-weight: bold;">BEYOND THE PERFECT</div>
+        <div class="kiwami-rainbow">👑神 領域 達成👑</div>
+        <p style="font-size:1.25rem; font-weight:bold; color:#fc8181; line-height:1.7; margin: 25px 0; padding:0 10px;">
+            49マスの試練を完全ノーミスクリアし、<br>
+            最果てに君臨する最終問題を看破せし者。<br>
+            キミが刻んだ圧倒的な記録は、クラスの伝説となった！
+        </p>
+        <div style="border: 2px dashed #ff4d4d; padding:15px; border-radius:12px; background:rgba(255,77,77,0.15); margin-bottom:30px; display:inline-block; width:80%;">
+            <span style="color:#ffd700; font-size:1.2rem; font-weight:bold;">クリアタイム: <span id="ultimate-time-label"></span></span>
+        </div>
+        <button class="btn-action" style="background:#ff4d4d; box-shadow:0 4px #b71c1c; font-size:1.3rem; width:90%;" onclick="location.reload()">栄光を胸にタイトルへ戻る ⚔️</button>
+    </div>
+</div>
+
+<script>
+    let currentMode = '+';
+    let rowNums = [];
+    let colNums = [];
+    let startTime = 0;
+    let timerInterval = null;
+    const totalTimeLimit = 300; // 5分 = 300秒
+    let timeElapsed = 0;
+    let audioCtx = null;
+
+    // 4年生前半までの知識（計算の工夫、大きな数、分配法則）を活かす激ムズ問題
+    const lastQuestDB = [
+        { q: "計算のきまりを使ってくふうして解こう！<br><br><strong>9999 + 999 + 99 + 9 = ？</strong>", a: 11106 },
+        { q: "大きな数の仕組みを思い出そう！<br><br><strong>一億（100000000）を千万（10000000）でわった答えはいくつ？</strong>", a: 10 },
+        { q: "くふうすると暗算（あんざん）で解けるよ！<br><br><strong>25 × 36 = ？</strong>", a: 900 }
+    ];
+    let selectedLastQuest = null;
+
+    function initAudio() {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playSound(freq, duration, type = 'sine', vol = 0.05) {
+        try {
+            if (!audioCtx) return;
+            let osc = audioCtx.createOscillator();
+            let gain = audioCtx.createGain();
+            osc.type = type; osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            osc.start(); osc.stop(audioCtx.currentTime + duration);
+        } catch(e) {}
+    }
+
+    // 真エンディング専用：指定動画のゲーム的な覚醒・和音をリスペクトした多層ジングル
+    function playUltimateEpicSound() {
+        let now = audioCtx.currentTime;
+        // 低音から高音へ駆け上がるアルペジオ
+        let notes = [130.81, 164.81, 196.00, 261.63, 329.63, 392.00, 523.25];
+        notes.forEach((f, idx) => {
+            setTimeout(() => { playSound(f, 0.4, 'sawtooth', 0.03); }, idx * 90);
+        });
+        // 0.8秒後に光が広がるような分厚いメジャーコードをバースト
+        setTimeout(() => {
+            let chord = [523.25, 659.25, 783.99, 1046.50];
+            chord.forEach(f => playSound(f, 2.0, 'sine', 0.05));
+        }, 750);
+    }
+
+    function startGame(mode) {
+        initAudio();
+        currentMode = mode;
+        
+        if (mode === '+') document.getElementById('current-mode-label').innerText = '足し算(3桁)';
+        else if (mode === '-') document.getElementById('current-mode-label').innerText = '引き算(3桁)';
+        else document.getElementById('current-mode-label').innerText = '掛け算(九九)';
+
+        generateNumbers();
+        buildMatrixTable();
+
+        document.getElementById('start-view').classList.add('hidden');
+        document.getElementById('game-view').classList.remove('hidden');
+        
+        startTime = Date.now();
+        timeElapsed = 0;
+        startTimer();
+    }
+
+    function generateNumbers() {
+        rowNums = []; colNums = [];
+        if (currentMode === '+' || currentMode === '-') {
+            // 3桁の数をランダム生成
+            for(let i=0; i<7; i++) {
+                rowNums.push(Math.floor(Math.random() * 650) + 150); // 150〜799
+                colNums.push(Math.floor(Math.random() * 650) + 150);
+            }
+            if (currentMode === '-') {
+                // 引き算は答えが正(プラス)になるよう、行を大きく、列を小さくソート
+                rowNums.sort((a,b) => b - a);
+                colNums.sort((a,b) => a - b);
+            }
+        } else {
+            // 掛け算モード：リクエスト通り「1桁×1桁」の九九に調整
+            // 被りを減らしつつ2〜9を満遍なく配置
+            let digitsA = [2, 3, 4, 5, 6, 7, 8, 9].sort(() => Math.random() - 0.5);
+            let digitsB = [2, 3, 4, 5, 6, 7, 8, 9].sort(() => Math.random() - 0.5);
+            for(let i=0; i<7; i++) {
+                rowNums.push(digitsA[i]);
+                colNums.push(digitsB[i]);
+            }
+        }
+    }
+
+    function buildMatrixTable() {
+        const table = document.getElementById('matrix-table');
+        table.innerHTML = '';
+
+        // 上ヘッダー（列の数字）
+        let trHead = document.createElement('tr');
+        let thOp = document.createElement('th');
+        thOp.className = 'op-cell';
+        thOp.innerText = currentMode;
+        trHead.appendChild(thOp);
+
+        for(let j=0; j<7; j++) {
+            let th = document.createElement('th');
+            th.innerText = colNums[j];
+            trHead.appendChild(th);
+        }
+        table.appendChild(trHead);
+
+        // 各行の組み立て
+        for(let i=0; i<7; i++) {
+            let tr = document.createElement('tr');
+            let thRow = document.createElement('th');
+            thRow.innerText = rowNums[i];
+            tr.appendChild(thRow);
+
+            for(let j=0; j<7; j++) {
+                let td = document.createElement('td');
+                let input = document.createElement('input');
+                input.type = 'number';
+                input.id = `cell-${i}-${j}`;
+                input.dataset.row = i;
+                input.dataset.col = j;
+                input.addEventListener('keydown', handleArrowNavigation);
+                td.appendChild(input);
+                tr.appendChild(td);
+            }
+            table.appendChild(tr);
+        }
+    }
+
+    // 矢印キーでマス間をスイスイ移動できる快適操作システム
+    function handleArrowNavigation(e) {
+        let r = parseInt(this.dataset.row);
+        let c = parseInt(this.dataset.col);
+        if (e.key === 'ArrowDown' && r < 6) document.getElementById(`cell-${r+1}-${c}`).focus();
+        if (e.key === 'ArrowUp' && r > 0) document.getElementById(`cell-${r-1}-${c}`).focus();
+        if (e.key === 'ArrowRight' && c < 6) document.getElementById(`cell-${r}-${c+1}`).focus();
+        if (e.key === 'ArrowLeft' && c > 0) document.getElementById(`cell-${r}-${c-1}`).focus();
+    }
+
+    function startTimer() {
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            timeElapsed++;
+            let remain = totalTimeLimit - timeElapsed;
+            if (remain <= 0) {
+                clearInterval(timerInterval);
+                document.getElementById('time-string').innerText = "00:00";
+                document.getElementById('timer-bar').style.width = "0%";
+                checkAnswers(); // 時間切れ時はその場で強制採点
+                return;
+            }
+            let m = Math.floor(remain / 60).toString().padStart(2, '0');
+            let s = (remain % 60).toString().padStart(2, '0');
+            document.getElementById('time-string').innerText = `${m}:${s}`;
+            document.getElementById('timer-bar').style.width = `${(remain / totalTimeLimit) * 100}%`;
+        }, 1000);
+    }
+
+    function getTargetResult(r, c) {
+        if (currentMode === '+') return r + c;
+        if (currentMode === '-') return r - c;
+        if (currentMode === '×') return r * c;
+        return 0;
+    }
+
+    function checkAnswers() {
+        clearInterval(timerInterval);
+        let wrongList = [];
+        let correctCount = 0;
+
+        for(let i=0; i<7; i++) {
+            for(let j=0; j<7; j++) {
+                let inputEl = document.getElementById(`cell-${i}-${j}`);
+                let tdEl = inputEl.parentElement;
+                let userAns = parseInt(inputEl.value);
+                let correctAns = getTargetResult(rowNums[i], colNums[j]);
+
+                if (userAns === correctAns) {
+                    tdEl.className = 'correct-cell';
+                    correctCount++;
+                } else {
+                    tdEl.className = 'incorrect-cell';
+                    wrongList.push(`${rowNums[i]} ${currentMode} ${colNums[j]} （きみの入力: ${inputEl.value || '空らん'} ➔ 正解: ${correctAns}）`);
+                }
+                inputEl.disabled = true;
+            }
+        }
+
+        document.getElementById('submit-btn').classList.add('hidden');
+
+        if (correctCount === 49) {
+            // 49マス全問正解：「サイゴノモンダイヘススミマスカ？」を出現させる
+            playSound(523, 0.1); setTimeout(() => playSound(659, 0.1), 80); setTimeout(() => playSound(880, 0.15), 160);
+            document.getElementById('game-view').classList.add('hidden');
+            document.getElementById('branch-view').classList.remove('hidden');
+        } else {
+            // 間違いがある場合：即座に通常リザルト画面へ
+            playSound(220, 0.35, 'sawtooth', 0.04);
+            showNormalResult(correctCount, wrongList);
+        }
+    }
+
+    function showNormalResult(correctCount, wrongList) {
+        document.getElementById('game-view').classList.add('hidden');
+        document.getElementById('branch-view').classList.add('hidden');
+        document.getElementById('last-quest-view').classList.add('hidden');
+        
+        const resultView = document.getElementById('result-view');
+        resultView.classList.remove('hidden');
+
+        let min = Math.floor(timeElapsed / 60);
+        let sec = timeElapsed % 60;
+
+        document.getElementById('result-score-text').innerHTML = 
+            `正解数: <span style="font-size:1.8rem; color:var(--accent);">${correctCount} / 49 マス</span>`;
+        document.getElementById('result-time-text').innerText = `クリアタイム: ${min}分${sec}秒`;
+
+        const wrongBox = document.getElementById('wrong-answers-box');
+        const wrongContent = document.getElementById('wrong-list-content');
+        wrongContent.innerHTML = '';
+
+        if(wrongList.length > 0) {
+            wrongBox.classList.remove('hidden');
+            wrongList.forEach(item => {
+                let div = document.createElement('div');
+                div.className = 'wrong-item';
+                div.innerText = item;
+                wrongContent.appendChild(div);
+            });
+        } else {
+            // 49マス全問正解した上で「いいえ」を選んで終了した場合
+            wrongBox.classList.add('hidden');
+            document.getElementById('result-title').innerText = "👑 49マス完全合格！";
+            document.getElementById('result-title').style.color = "var(--success)";
+        }
+    }
+
+    // 「いいえ」を選択：最終問題をスキップして通常リザルトへ
+    function skipLastQuest() {
+        playSound(440, 0.12);
+        showNormalResult(49, []);
+    }
+
+    // 「はい」を選択：最終激ムズ問題へ突入
+    function goToLastQuest() {
+        playSound(880, 0.08);
+        document.getElementById('branch-view').classList.add('hidden');
+        document.getElementById('last-quest-view').classList.remove('hidden');
+
+        // 配列から1問をランダムセット
+        selectedLastQuest = lastQuestDB[Math.floor(Math.random() * lastQuestDB.length)];
+        document.getElementById('last-quest-text-field').innerHTML = selectedLastQuest.q;
+        document.getElementById('last-quest-input').focus();
+    }
+
+    // 「見直す」を選択：入力を残したままキープ（じっくり考えさせる）
+    function backToReview() {
+        playSound(523, 0.08);
+        document.getElementById('last-quest-input').focus();
+    }
+
+    // 「これで回答」を選択した時の判定
+    function confirmLastAnswer() {
+        let userFinalAns = parseInt(document.getElementById('last-quest-input').value);
+        
+        if (userFinalAns === selectedLastQuest.a) {
+            // 🔴 完全撃破！反転超ご褒美エンディングを起動！
+            triggerUltimateRewardScene();
+        } else {
+            // 最終問題だけ不正解：49マスは完璧だったが最後に散った演出のリザルトへ
+            playSound(180, 0.5, 'triangle', 0.05);
+            showNormalResult(49, [`サイゴノモンダイ （きみの入力: ${userFinalAns || '未入力'} ➔ おしい！正解は別の工夫があるよ）`]);
+            document.getElementById('wrong-answers-box').classList.remove('hidden');
+        }
+    }
+
+    // 🔴 画面反転・超ご褒美真エンディングトリガー
+    function triggerUltimateRewardScene() {
+        // 瞬間的な暗転グリッチを表現
+        document.body.style.backgroundColor = "#000000";
+        document.getElementById('last-quest-view').classList.add('hidden');
+        
+        setTimeout(() => {
+            document.body.classList.add('ultimate-mode');
+            const appEl = document.getElementById('app');
+            appEl.className = 'ultimate-card';
+            
+            document.getElementById('ultimate-reward-view').classList.remove('hidden');
+            
+            let min = Math.floor(timeElapsed / 60);
+            let sec = timeElapsed % 60;
+            document.getElementById('ultimate-time-label').innerText = `${min}分${sec}秒`;
+
+            // 専用重厚覚醒ジングルを再生
+            playUltimateEpicSound();
+            // 画面いっぱいの紙吹雪
+            burstConfetti();
+        }, 250);
+    }
+
+    // 超ご褒美画面用のダイナミックな紙吹雪演出
+    function burstConfetti() {
+        const colors = ['#ff4d4d', '#ffd700', '#00ff00', '#00ffff', '#ff00ff', '#ffffff'];
+        for (let i = 0; i < 65; i++) {
+            setTimeout(() => {
+                const c = document.createElement('div');
+                c.className = 'confetti';
+                c.style.left = (Math.random() * 100) + 'vw';
+                c.style.background = colors[Math.floor(Math.random() * colors.length)];
+                c.style.borderRadius = Math.random() > 0.5 ? '50%' : '0%';
+                
+                document.body.appendChild(c);
+                
+                let fallSpeed = Math.random() * 2 + 1.8;
+                c.animate([
+                    { transform: 'translateY(0) rotate(0deg)', opacity: 1 },
+                    { transform: `translateY(105vh) rotate(${Math.random() * 1080}deg)`, opacity: 0 }
+                ], { duration: fallSpeed * 1000, easing: 'linear' });
+
+                setTimeout(() => c.remove(), fallSpeed * 1000);
+            }, i * 35);
+        }
+    }
+</script>
+</body>
+</html>
