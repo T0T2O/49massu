@@ -402,12 +402,10 @@
     // 真エンディング専用：指定動画のゲーム的な覚醒・和音をリスペクトした多層ジングル
     function playUltimateEpicSound() {
         let now = audioCtx.currentTime;
-        // 低音から高音へ駆け上がるアルペジオ
         let notes = [130.81, 164.81, 196.00, 261.63, 329.63, 392.00, 523.25];
         notes.forEach((f, idx) => {
             setTimeout(() => { playSound(f, 0.4, 'sawtooth', 0.03); }, idx * 90);
         });
-        // 0.8秒後に光が広がるような分厚いメジャーコードをバースト
         setTimeout(() => {
             let chord = [523.25, 659.25, 783.99, 1046.50];
             chord.forEach(f => playSound(f, 2.0, 'sine', 0.05));
@@ -435,20 +433,25 @@
 
     function generateNumbers() {
         rowNums = []; colNums = [];
-        if (currentMode === '+' || currentMode === '-') {
-            // 3桁の数をランダム生成
+        if (currentMode === '+') {
+            // 足し算は適度な3桁をランダム生成
             for(let i=0; i<7; i++) {
                 rowNums.push(Math.floor(Math.random() * 650) + 150); // 150〜799
                 colNums.push(Math.floor(Math.random() * 650) + 150);
             }
-            if (currentMode === '-') {
-                // 引き算は答えが正(プラス)になるよう、行を大きく、列を小さくソート
-                rowNums.sort((a,b) => b - a);
-                colNums.sort((a,b) => a - b);
+        } else if (currentMode === '-') {
+            // 💡 引き算モード専用の超厳密ロジック
+            // 「引かれる数（縦・行の数字）」を必ず501より大きくランダム生成（501〜999）
+            // 「引く数（横・列の数字）」を必ず500より小さくランダム生成（100〜499）
+            for(let i=0; i<7; i++) {
+                rowNums.push(Math.floor(Math.random() * 498) + 502); // 502〜999 (501より大きい)
+                colNums.push(Math.floor(Math.random() * 399) + 100); // 100〜498 (500より小さい)
             }
+            // バラつきを持たせるためにシャッフル
+            rowNums.sort(() => Math.random() - 0.5);
+            colNums.sort(() => Math.random() - 0.5);
         } else {
-            // 掛け算モード：リクエスト通り「1桁×1桁」の九九に調整
-            // 被りを減らしつつ2〜9を満遍なく配置
+            // 掛け算モード（1桁×1桁の九九）
             let digitsA = [2, 3, 4, 5, 6, 7, 8, 9].sort(() => Math.random() - 0.5);
             let digitsB = [2, 3, 4, 5, 6, 7, 8, 9].sort(() => Math.random() - 0.5);
             for(let i=0; i<7; i++) {
@@ -498,7 +501,6 @@
         }
     }
 
-    // 矢印キーでマス間をスイスイ移動できる快適操作システム
     function handleArrowNavigation(e) {
         let r = parseInt(this.dataset.row);
         let c = parseInt(this.dataset.col);
@@ -517,7 +519,7 @@
                 clearInterval(timerInterval);
                 document.getElementById('time-string').innerText = "00:00";
                 document.getElementById('timer-bar').style.width = "0%";
-                checkAnswers(); // 時間切れ時はその場で強制採点
+                checkAnswers();
                 return;
             }
             let m = Math.floor(remain / 60).toString().padStart(2, '0');
@@ -560,12 +562,10 @@
         document.getElementById('submit-btn').classList.add('hidden');
 
         if (correctCount === 49) {
-            // 49マス全問正解：「サイゴノモンダイヘススミマスカ？」を出現させる
             playSound(523, 0.1); setTimeout(() => playSound(659, 0.1), 80); setTimeout(() => playSound(880, 0.15), 160);
             document.getElementById('game-view').classList.add('hidden');
             document.getElementById('branch-view').classList.remove('hidden');
         } else {
-            // 間違いがある場合：即座に通常リザルト画面へ
             playSound(220, 0.35, 'sawtooth', 0.04);
             showNormalResult(correctCount, wrongList);
         }
@@ -599,55 +599,45 @@
                 wrongContent.appendChild(div);
             });
         } else {
-            // 49マス全問正解した上で「いいえ」を選んで終了した場合
             wrongBox.classList.add('hidden');
             document.getElementById('result-title').innerText = "👑 49マス完全合格！";
             document.getElementById('result-title').style.color = "var(--success)";
         }
     }
 
-    // 「いいえ」を選択：最終問題をスキップして通常リザルトへ
     function skipLastQuest() {
         playSound(440, 0.12);
         showNormalResult(49, []);
     }
 
-    // 「はい」を選択：最終激ムズ問題へ突入
     function goToLastQuest() {
         playSound(880, 0.08);
         document.getElementById('branch-view').classList.add('hidden');
         document.getElementById('last-quest-view').classList.remove('hidden');
 
-        // 配列から1問をランダムセット
         selectedLastQuest = lastQuestDB[Math.floor(Math.random() * lastQuestDB.length)];
         document.getElementById('last-quest-text-field').innerHTML = selectedLastQuest.q;
         document.getElementById('last-quest-input').focus();
     }
 
-    // 「見直す」を選択：入力を残したままキープ（じっくり考えさせる）
     function backToReview() {
         playSound(523, 0.08);
         document.getElementById('last-quest-input').focus();
     }
 
-    // 「これで回答」を選択した時の判定
     function confirmLastAnswer() {
         let userFinalAns = parseInt(document.getElementById('last-quest-input').value);
         
         if (userFinalAns === selectedLastQuest.a) {
-            // 🔴 完全撃破！反転超ご褒美エンディングを起動！
             triggerUltimateRewardScene();
         } else {
-            // 最終問題だけ不正解：49マスは完璧だったが最後に散った演出のリザルトへ
             playSound(180, 0.5, 'triangle', 0.05);
             showNormalResult(49, [`サイゴノモンダイ （きみの入力: ${userFinalAns || '未入力'} ➔ おしい！正解は別の工夫があるよ）`]);
             document.getElementById('wrong-answers-box').classList.remove('hidden');
         }
     }
 
-    // 🔴 画面反転・超ご褒美真エンディングトリガー
     function triggerUltimateRewardScene() {
-        // 瞬間的な暗転グリッチを表現
         document.body.style.backgroundColor = "#000000";
         document.getElementById('last-quest-view').classList.add('hidden');
         
@@ -662,14 +652,11 @@
             let sec = timeElapsed % 60;
             document.getElementById('ultimate-time-label').innerText = `${min}分${sec}秒`;
 
-            // 専用重厚覚醒ジングルを再生
             playUltimateEpicSound();
-            // 画面いっぱいの紙吹雪
             burstConfetti();
         }, 250);
     }
 
-    // 超ご褒美画面用のダイナミックな紙吹雪演出
     function burstConfetti() {
         const colors = ['#ff4d4d', '#ffd700', '#00ff00', '#00ffff', '#ff00ff', '#ffffff'];
         for (let i = 0; i < 65; i++) {
